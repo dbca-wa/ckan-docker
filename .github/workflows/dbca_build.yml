@@ -26,6 +26,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Docker Hub rejects the credential the runner holds, which fails the
+      # ckan/ckan-base and ckan/ckan-solr pulls. Without it they pull anonymously.
+      - name: Drop any Docker Hub login
+        run: docker logout
+
       - name: Log in to the Container registry
         uses: docker/login-action@v4
         with:
