@@ -3,7 +3,7 @@
 # platform: these images are not multi-platform, they are amd64 only.
 # ckan/ckan-base is published for linux/amd64 only; pin the platform so the build does
 # not resolve an arm64 manifest, and fail, on Apple Silicon.
-FROM --platform=linux/amd64 ckan/ckan-base:2.11.7
+FROM --platform=linux/amd64 ckan/ckan-base:2.11.8
 
 # CKAN 2.11 Debian base uses a two-user model (ckan-sys owns /usr/local + the app
 # dir; ckan runs the process). Install as root, drop back to ckan at the end.
@@ -29,7 +29,7 @@ RUN chmod +x ${APP_DIR}/dbca_requirements.sh && \
     ${APP_DIR}/dbca_requirements.sh
 # chown site-packages next to the install so it caches with it, rather than being
 # re-run every time the app files / config below change.
-RUN chown -R ckan:ckan-sys /usr/local/lib/python3.10/site-packages/
+RUN chown -R ckan:ckan-sys /usr/local/lib/python3.11/site-packages/
 
 # ===== DBCA: app files (cheap layers; change often) =====
 # SAML IdP metadata

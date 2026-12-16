@@ -1,0 +1,34 @@
+diff --git a/ckan/lib/helpers.py b/ckan/lib/helpers.py
+index c270464039..53014ef192 100644
+--- a/ckan/lib/helpers.py
++++ b/ckan/lib/helpers.py
+@@ -8,6 +8,7 @@ available to Controllers. This module is available to templates as 'h'.
+ from __future__ import annotations
+ 
+ import email.utils
++import html
+ import datetime
+ import logging
+ import re
+@@ -1322,7 +1323,7 @@ def markdown_extract(text: str,
+     will not be truncated.'''
+     if not text:
+         return ''
+-    plain = nh3_clean(markdown(text), tags=set())
++    plain = html.unescape(nh3_clean(markdown(text), tags=set()))
+     if not extract_length or len(plain) < extract_length:
+         return plain
+     return shorten(plain, width=extract_length, placeholder='...')
+diff --git a/ckan/tests/lib/test_helpers.py b/ckan/tests/lib/test_helpers.py
+index c80e89ab8f..44a78c884b 100644
+--- a/ckan/tests/lib/test_helpers.py
++++ b/ckan/tests/lib/test_helpers.py
+@@ -734,6 +734,8 @@ Notes: this is the classic RDF source but historically has had some problems wit
+ 
+     assert "Data exposed" in h.markdown_extract(with_html)
+     assert "collects information" in h.markdown_extract(with_unicode)
++    # Templates autoescape the result, so it must not already be escaped.
++    assert h.markdown_extract("Roads & bridges, x<y") == "Roads & bridges, x<y"
+ 
+ 
+ @pytest.mark.parametrize("string, date", [
