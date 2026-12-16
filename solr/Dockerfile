@@ -1,6 +1,6 @@
 # Upstream ckan/ckan-solr is rebuilt rarely, so its Ubuntu packages fall behind
 # security fixes. Rebuilding this image picks up whatever Ubuntu has published.
-FROM ckan/ckan-solr:2.11-solr9.9-spatial
+FROM ckan/ckan-solr:2.11-solr9.11-spatial
 
 USER root
 RUN apt-get update && \
