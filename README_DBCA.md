@@ -141,3 +141,36 @@ and local work uses the checkout mounted at `src/ckanext-dbca` regardless.
    - ckan/Dockerfile
    - ckan/Dockerfile.dev
 - Run the build and make sure all patches are applied cleanly ckan/patches
+
+## Updating the Solr image
+
+Production Solr runs `ghcr.io/dbca-wa/ckan-docker-solr`, built by CI from `solr/Dockerfile`. That file starts from the upstream [`ckan/ckan-solr`](https://hub.docker.com/r/ckan/ckan-solr/tags) image and applies Ubuntu security updates on top. Local dev doesn't use it: `docker-compose.yml` runs `ckan/ckan-solr:${SOLR_IMAGE_VERSION}` from `.env`.
+
+To move to a newer upstream image:
+
+1. Find the tag on [Docker Hub](https://hub.docker.com/r/ckan/ckan-solr/tags). Use the CKAN line and the `-spatial` variant, pinned to the Solr minor version, e.g. `2.11-solr9.11-spatial`. Don't use the rolling `2.11-solr9-spatial` tag.
+2. Check it before changing anything:
+   ```
+   docker pull ckan/ckan-solr:2.11-solr9.11-spatial
+   docker run --rm --entrypoint java ckan/ckan-solr:2.11-solr9.11-spatial -version
+   ```
+3. Update the `FROM` line in `solr/Dockerfile` and open a PR to `develop`.
+4. Build and test it locally:
+   ```
+   docker build -t dbca-solr:test solr
+   docker run --rm -d --name dbca-solr-test -p 8983:8983 dbca-solr:test
+   curl -s 'http://localhost:8983/solr/ckan/admin/ping'
+   docker rm -f dbca-solr-test
+   ```
+   The ping should return `"status":"OK"`.
+5. Merge to `develop`. CI builds and pushes `ghcr.io/dbca-wa/ckan-docker-solr:develop` and runs Trivy on it. Deploy that to data-test, then check that search still returns datasets.
+6. Release to production with a `develop` → `master` PR, then a new GitHub release on `master`. Don't reuse an existing tag: CI builds images per tag, and the old tag's images are already in use. When CKAN itself hasn't changed, add a suffix to the current version (e.g. `2.11.8-1` after `2.11.8`).
+7. CI builds all three images under the new tag: `ghcr.io/dbca-wa/ckan-docker-ckan`, `ckan-docker-ckan-worker` and `ckan-docker-solr`. Point the production Solr deployment at `ckan-docker-solr:<new tag>` and roll it out. CKAN and the worker are only rebuilt, so moving them to the new tag is optional. Check search still returns datasets.
+
+A reindex is only needed when the schema or the Lucene major version changes. Check before releasing:
+```
+docker run --rm --entrypoint sh <image> -c 'ls /opt/solr/server/solr-webapp/webapp/WEB-INF/lib | grep lucene-core'
+```
+If the Lucene major version (`9.x`) and `managed-schema` are the same as in production, the existing index carries over. A Lucene patch or minor bump within 9.x doesn't need one. Otherwise run `ckan search-index rebuild` in the CKAN pod after deploying.
+
+The Solr container sets `JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics` in the cluster (Java4Shell, CVE-2026-114938). Keep it until the image's Java is 17.0.21.1 or later.
