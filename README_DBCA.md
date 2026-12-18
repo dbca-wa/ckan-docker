@@ -141,3 +141,34 @@ and local work uses the checkout mounted at `src/ckanext-dbca` regardless.
    - ckan/Dockerfile
    - ckan/Dockerfile.dev
 - Run the build and make sure all patches are applied cleanly ckan/patches
+
+## Updating the Solr image
+
+Production Solr runs `ghcr.io/dbca-wa/ckan-docker-solr`, built by CI from `solr/Dockerfile`. That file starts from the upstream [`ckan/ckan-solr`](https://hub.docker.com/r/ckan/ckan-solr/tags) image and applies Ubuntu security updates on top. Local dev doesn't use it: `docker-compose.yml` runs `ckan/ckan-solr:${SOLR_IMAGE_VERSION}` from `.env`.
+
+To move to a newer upstream image:
+
+1. Find the tag on [Docker Hub](https://hub.docker.com/r/ckan/ckan-solr/tags). Use the CKAN line and the `-spatial` variant, pinned to the Solr minor version, e.g. `2.11-solr9.11-spatial`. Don't use the rolling `2.11-solr9-spatial` tag.
+2. Check it before changing anything:
+   ```
+   docker pull ckan/ckan-solr:2.11-solr9.11-spatial
+   docker run --rm --entrypoint java ckan/ckan-solr:2.11-solr9.11-spatial -version
+   ```
+3. Update the `FROM` line in `solr/Dockerfile` and open a PR to `develop`.
+4. Build and test it locally:
+   ```
+   docker build -t dbca-solr:test solr
+   docker run --rm -d --name dbca-solr-test -p 8983:8983 dbca-solr:test
+   curl -s 'http://localhost:8983/solr/ckan/admin/ping'
+   docker rm -f dbca-solr-test
+   ```
+   The ping should return `"status":"OK"`.
+5. Merge to `develop`. CI builds and pushes `ghcr.io/dbca-wa/ckan-docker-solr:develop` and runs Trivy on it. Deploy that to data-test.
+6. Rebuild the search index if the Solr minor version or the Lucene version changed:
+   ```
+   ckan search-index rebuild
+   ```
+   Run it in the CKAN pod. Search results are incomplete until it finishes.
+7. Release with a `develop` → `master` PR, then a release tag. Use `<ckan version>-<n>` when CKAN itself hasn't changed (e.g. `2.11.8-1`). CI builds `ghcr.io/dbca-wa/ckan-docker-solr:<tag>`. Deploy that tag to production and repeat step 6 there.
+
+The Solr container sets `JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics` in the cluster (Java4Shell, CVE-2026-114938). Keep it until the image's Java is 17.0.21.1 or later.
