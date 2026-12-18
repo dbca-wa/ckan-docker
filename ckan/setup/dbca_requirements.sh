@@ -25,7 +25,7 @@ pip3 install -e git+https://github.com/ckan/ckanext-archiver.git@3876e19beaf17eb
 grep -v "ckanext-report" ${SRC_DIR}/ckanext-archiver/requirements.txt | pip3 install -r /dev/stdin
 
 # DCAT
-pip3 install -e git+https://github.com/ckan/ckanext-dcat.git@v2.4.4#egg=ckanext-dcat
+pip3 install -e git+https://github.com/ckan/ckanext-dcat.git@v2.4.6#egg=ckanext-dcat
 pip3 install -r ${SRC_DIR}/ckanext-dcat/requirements.txt
 
 # Geoview
@@ -73,20 +73,20 @@ apt-get update && apt-get install -y --no-install-recommends \
     libgeos-dev \
     libproj-dev \
     proj-bin
-pip3 install -e git+https://github.com/ckan/ckanext-spatial.git@v2.3.2#egg=ckanext-spatial
+pip3 install -e git+https://github.com/ckan/ckanext-spatial.git@v2.3.3#egg=ckanext-spatial
 
 pip3 install -r ${SRC_DIR}/ckanext-spatial/requirements.txt
 
 # XLoader
-pip3 install -e git+https://github.com/ckan/ckanext-xloader.git@2.6.0#egg=ckanext-xloader
+pip3 install -e git+https://github.com/ckan/ckanext-xloader.git@2.8.0#egg=ckanext-xloader
 
 
 ## 3rd Party ##
 # DOI
-pip3 install -e git+https://github.com/NaturalHistoryMuseum/ckanext-doi.git@v4.0.5#egg=ckanext-doi
+pip3 install -e git+https://github.com/NaturalHistoryMuseum/ckanext-doi.git@v4.0.7#egg=ckanext-doi
 
 # Office Docs
-pip3 install -e git+https://github.com/jqnatividad/ckanext-officedocs.git@v2.0.0#egg=ckanext-officedocs
+pip3 install -e git+https://github.com/jqnatividad/ckanext-officedocs.git@v2.0.1#egg=ckanext-officedocs
 
 # SAML2
 # pysaml2 shells out to the xmlsec1 binary for XML signing
